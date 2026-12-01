@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -u
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$SCRIPT_DIR/.env"
+    set +a
+fi
+
 # Detect the active USB tethering interface and IP (ignores lo, tailscale0, docker, virbr, br-)
 read -r USB_IFACE USB_IP < <(ip -4 -br addr | awk '$1 !~ /^(lo|tailscale0|docker|virbr|br-)/ && $3 != "" {split($3, a, "/"); print $1, a[1]; exit}')
 
@@ -37,9 +45,25 @@ if command -v adb >/dev/null 2>&1; then
 fi
 
 if [ "${#ADB_CMD[@]}" -gt 0 ]; then
-    # Wake screen, stop any stale session, and open Audio Share on the Home tab
+    # Wake screen and unlock if locked
     "${ADB_CMD[@]}" shell input keyevent KEYCODE_WAKEUP
-    "${ADB_CMD[@]}" shell wm dismiss-keyguard 2>/dev/null || true
+    sleep 0.4
+    IS_LOCKED=$("${ADB_CMD[@]}" shell "dumpsys window | grep -m1 'isKeyguardShowing=' | grep -oE 'true|false'" 2>/dev/null || true)
+    if [ "$IS_LOCKED" = "true" ]; then
+        "${ADB_CMD[@]}" shell wm dismiss-keyguard 2>/dev/null || true
+        sleep 0.5
+        if [ -n "${PIN:-}" ]; then
+            "${ADB_CMD[@]}" shell input text "$PIN"
+            sleep 0.2
+            "${ADB_CMD[@]}" shell input keyevent KEYCODE_ENTER
+            sleep 0.6
+            echo "  [ADB] Unlocked phone"
+        else
+            echo "  [ADB] Warning: Phone is locked and PIN is not set in .env" >&2
+        fi
+    fi
+
+    # Stop any stale session and open Audio Share on the Home tab
     "${ADB_CMD[@]}" shell am force-stop "$PKG"
     "${ADB_CMD[@]}" shell am start -n "$ACTIVITY" >/dev/null
     sleep 1.0
