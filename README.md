@@ -25,9 +25,9 @@ One-command wrapper around [Audio Share](https://github.com/mkckr0/audio-share) 
 
 > **Note:** The tap/swipe coordinates in `start.sh` are tuned for a `1080x2400` screen. If your phone has a different resolution, adjust `HOST_X`, `HOST_Y`, `PLAY_X`, `PLAY_Y`, and the Recents swipe coordinates in `start.sh`.
 
-## Credits
+## Credits & License
 
-- `as-cmd` and the Android app are from [mkckr0/audio-share](https://github.com/mkckr0/audio-share).
+- `as-cmd` and the Android app are from [mkckr0/audio-share](https://github.com/mkckr0/audio-share) (licensed under [Apache License 2.0](LICENSE)).
 
 ---
 
