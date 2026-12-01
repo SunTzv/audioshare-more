@@ -25,7 +25,7 @@ echo "========================================"
 
 PKG="io.github.mkckr0.audio_share_app"
 ACTIVITY="$PKG/.ui.MainActivity"
-ADB_SERIAL="${ADB_SERIAL:-963859557900065}"
+ADB_SERIAL="${ADB_SERIAL:-}"
 
 # Verified UI coordinates (1080x2400) from uiautomator dump:
 #   Host EditText: bounds [44,753][723,941]  -> center (383, 847)
@@ -37,7 +37,7 @@ PLAY_Y=1095
 
 ADB_CMD=()
 if command -v adb >/dev/null 2>&1; then
-    if [ "$(adb -s "$ADB_SERIAL" get-state 2>/dev/null)" = "device" ]; then
+    if [ -n "$ADB_SERIAL" ] && [ "$(adb -s "$ADB_SERIAL" get-state 2>/dev/null)" = "device" ]; then
         ADB_CMD=(adb -s "$ADB_SERIAL")
     elif [ "$(adb get-state 2>/dev/null)" = "device" ]; then
         ADB_CMD=(adb)
