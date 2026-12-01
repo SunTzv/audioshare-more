@@ -63,10 +63,12 @@ if [ "${#ADB_CMD[@]}" -gt 0 ]; then
         "${ADB_CMD[@]}" shell input tap "$PLAY_X" "$PLAY_Y"
         echo "  [ADB] Tapped Play on phone"
         sleep 0.5
-        "${ADB_CMD[@]}" shell input keyevent KEYCODE_HOME
-        sleep 0.3
+        "${ADB_CMD[@]}" shell input keyevent KEYCODE_APP_SWITCH
+        sleep 0.6
+        "${ADB_CMD[@]}" shell input swipe 540 1400 540 300 200
+        sleep 0.5
         "${ADB_CMD[@]}" shell input keyevent KEYCODE_POWER
-        echo "  [ADB] Closed app UI and turned screen off"
+        echo "  [ADB] Swiped app away from Recents and turned screen off"
     ) &
 else
     echo "  [ADB] Warning: Authorized device not found; skipping phone automation." >&2
