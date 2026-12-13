@@ -25,11 +25,11 @@ One-command wrapper around [Audio Share](https://github.com/mkckr0/audio-share) 
 
 > **Note:** The tap/swipe coordinates in `start.sh` are tuned for a `1080x2400` screen. If your phone has a different resolution, adjust `HOST_X`, `HOST_Y`, `PLAY_X`, `PLAY_Y`, and the Recents swipe coordinates in `start.sh`.
 
-## Screenshots
+## Demo
 
-| Full Flow (16fps) | Host IP Entered | Streaming Active |
-| :---: | :---: | :---: |
-| ![Full ADB flow](screenshots/demo.gif) | ![Host IP set](screenshots/1-host-ip.png) | ![Streaming active](screenshots/2-playing.png) |
+<video src="https://github.com/SunTzv/audioshare-more/raw/main/screenshots/demo.mp4" controls width="320"></video>
+
+[Download / view demo.mp4 (1080p, 60fps)](screenshots/demo.mp4)
 
 ## Credits & License
 
