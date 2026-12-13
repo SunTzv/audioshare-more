@@ -27,9 +27,7 @@ One-command wrapper around [Audio Share](https://github.com/mkckr0/audio-share) 
 
 ## Demo
 
-<video src="https://github.com/SunTzv/audioshare-more/raw/main/screenshots/demo.mp4" controls width="320"></video>
-
-[Download / view demo.mp4 (1080p, 60fps)](screenshots/demo.mp4)
+<img src="screenshots/demo.gif" width="320" alt="Audio Share ADB automation demo" />
 
 ## Credits & License
 
