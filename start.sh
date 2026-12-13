@@ -114,7 +114,8 @@ if [ "${#ADB_CMD[@]}" -gt 0 ]; then
         # Tap Host field, clear existing IP, and enter the detected USB IP
         "${ADB_CMD[@]}" shell input tap "$HOST_X" "$HOST_Y"
         sleep 0.3
-        "${ADB_CMD[@]}" shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' {1..30})
+        "${ADB_CMD[@]}" shell input keyevent KEYCODE_MOVE_END
+        "${ADB_CMD[@]}" shell input keyevent $(printf 'KEYCODE_DEL %.0s' {1..20}) $(printf 'KEYCODE_FORWARD_DEL %.0s' {1..10})
         "${ADB_CMD[@]}" shell input text "$USB_IP"
         echo "  [ADB] Set Host IP to $USB_IP in Audio Share"
 
