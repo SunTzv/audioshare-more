@@ -44,56 +44,100 @@ if command -v adb >/dev/null 2>&1; then
     fi
 fi
 
+is_device_locked() {
+    "${ADB_CMD[@]}" shell "dumpsys window policy" 2>/dev/null | grep -qE '(showing|mIsShowing)=true' && return 0
+    "${ADB_CMD[@]}" shell "dumpsys window" 2>/dev/null | grep -q 'isKeyguardShowing=true' && return 0
+    return 1
+}
+
+try_unlock_phone() {
+    "${ADB_CMD[@]}" shell cmd statusbar collapse 2>/dev/null || true
+    "${ADB_CMD[@]}" shell wm dismiss-keyguard 2>/dev/null || true
+    sleep 0.5
+
+    if ! is_device_locked; then
+        echo "  [ADB] Unlocked phone"
+        return 0
+    fi
+
+    if [ -z "${PIN:-}" ]; then
+        echo "  [ADB] Warning: Phone is locked and PIN is not set in .env; skipping phone automation." >&2
+        return 1
+    fi
+
+    "${ADB_CMD[@]}" shell input text "$PIN"
+    sleep 0.2
+    "${ADB_CMD[@]}" shell input keyevent KEYCODE_ENTER
+    sleep 0.8
+
+    if is_device_locked; then
+        # Fallback if wm dismiss-keyguard did not bring up the PIN pad (e.g. lockscreen notifications)
+        "${ADB_CMD[@]}" shell cmd statusbar collapse 2>/dev/null || true
+        "${ADB_CMD[@]}" shell input swipe 540 1800 540 600 250
+        sleep 0.4
+        "${ADB_CMD[@]}" shell input text "$PIN"
+        sleep 0.2
+        "${ADB_CMD[@]}" shell input keyevent KEYCODE_ENTER
+        sleep 0.8
+    fi
+
+    if is_device_locked; then
+        echo "  [ADB] Warning: Phone is still locked; skipping phone automation." >&2
+        return 1
+    fi
+
+    echo "  [ADB] Unlocked phone"
+    return 0
+}
+
 if [ "${#ADB_CMD[@]}" -gt 0 ]; then
     # Wake screen and unlock if locked
     "${ADB_CMD[@]}" shell input keyevent KEYCODE_WAKEUP
     sleep 0.4
-    IS_LOCKED=$("${ADB_CMD[@]}" shell "dumpsys window | grep -m1 'isKeyguardShowing=' | grep -oE 'true|false'" 2>/dev/null || true)
-    if [ "$IS_LOCKED" = "true" ]; then
-        "${ADB_CMD[@]}" shell wm dismiss-keyguard 2>/dev/null || true
-        sleep 0.5
-        if [ -n "${PIN:-}" ]; then
-            "${ADB_CMD[@]}" shell input text "$PIN"
-            sleep 0.2
-            "${ADB_CMD[@]}" shell input keyevent KEYCODE_ENTER
-            sleep 0.6
-            echo "  [ADB] Unlocked phone"
-        else
-            echo "  [ADB] Warning: Phone is locked and PIN is not set in .env" >&2
+
+    ADB_READY=1
+    if is_device_locked; then
+        if ! try_unlock_phone; then
+            ADB_READY=0
         fi
     fi
 
-    # Stop any stale session and open Audio Share on the Home tab
-    "${ADB_CMD[@]}" shell am force-stop "$PKG"
-    "${ADB_CMD[@]}" shell am start -n "$ACTIVITY" >/dev/null
-    sleep 1.0
+    if [ "$ADB_READY" -eq 1 ]; then
+        "${ADB_CMD[@]}" shell cmd statusbar collapse 2>/dev/null || true
 
-    # Tap Host field, clear existing IP, and enter the detected USB IP
-    "${ADB_CMD[@]}" shell input tap "$HOST_X" "$HOST_Y"
-    sleep 0.3
-    "${ADB_CMD[@]}" shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' {1..30})
-    "${ADB_CMD[@]}" shell input text "$USB_IP"
-    echo "  [ADB] Set Host IP to $USB_IP in Audio Share"
+        # Stop any stale session and open Audio Share on the Home tab
+        "${ADB_CMD[@]}" shell am force-stop "$PKG"
+        sleep 0.3
+        "${ADB_CMD[@]}" shell am start -W -n "$ACTIVITY" >/dev/null
+        sleep 0.8
 
-    # Wait until as-cmd is listening on port 65530, then tap Play
-    (
-        for _ in $(seq 1 30); do
-            if ss -lntu 2>/dev/null | grep -q ":65530"; then
-                break
-            fi
+        # Tap Host field, clear existing IP, and enter the detected USB IP
+        "${ADB_CMD[@]}" shell input tap "$HOST_X" "$HOST_Y"
+        sleep 0.3
+        "${ADB_CMD[@]}" shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' {1..30})
+        "${ADB_CMD[@]}" shell input text "$USB_IP"
+        echo "  [ADB] Set Host IP to $USB_IP in Audio Share"
+
+        # Wait until as-cmd is listening on port 65530, then tap Play
+        (
+            for _ in $(seq 1 30); do
+                if ss -lntu 2>/dev/null | grep -q ":65530"; then
+                    break
+                fi
+                sleep 0.2
+            done
             sleep 0.2
-        done
-        sleep 0.2
-        "${ADB_CMD[@]}" shell input tap "$PLAY_X" "$PLAY_Y"
-        echo "  [ADB] Tapped Play on phone"
-        sleep 0.5
-        "${ADB_CMD[@]}" shell input keyevent KEYCODE_APP_SWITCH
-        sleep 0.6
-        "${ADB_CMD[@]}" shell input swipe 540 1400 540 300 200
-        sleep 0.5
-        "${ADB_CMD[@]}" shell input keyevent KEYCODE_POWER
-        echo "  [ADB] Swiped app away from Recents and turned screen off"
-    ) &
+            "${ADB_CMD[@]}" shell input tap "$PLAY_X" "$PLAY_Y"
+            echo "  [ADB] Tapped Play on phone"
+            sleep 0.5
+            "${ADB_CMD[@]}" shell input keyevent KEYCODE_APP_SWITCH
+            sleep 0.6
+            "${ADB_CMD[@]}" shell input swipe 540 1400 540 300 200
+            sleep 0.5
+            "${ADB_CMD[@]}" shell input keyevent KEYCODE_POWER
+            echo "  [ADB] Swiped app away from Recents and turned screen off"
+        ) &
+    fi
 else
     echo "  [ADB] Warning: Authorized device not found; skipping phone automation." >&2
 fi
